@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Reflection Journal — Bible Study Hub</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #0a0a1a; font-family: system-ui, sans-serif; min-height: 100vh; padding: 20px 16px 60px; color: white; }
+
+    .back-btn { display: inline-flex; align-items: center; gap: 6px; color: #fb7185; font-size: 13px; text-decoration: none; margin-bottom: 20px; }
+    .back-btn:hover { color: white; }
+
+    .header { text-align: center; margin-bottom: 24px; }
+    .header .icon { font-size: 40px; margin-bottom: 8px; }
+    .header h1 { font-size: 22px; font-weight: 900; }
+    .header p { font-size: 13px; color: #9ca3af; margin-top: 4px; }
+
+    .card { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+    .card-label { font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #fb7185; margin-bottom: 12px; }
+
+    .prompt-box { background: rgba(251,113,133,0.08); border: 1px solid rgba(251,113,133,0.25); border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; }
+    .prompt-text { font-size: 14px; color: #fecdd3; line-height: 1.6; font-style: italic; }
+    .prompt-btn { background: none; border: none; color: #fb7185; font-size: 12px; cursor: pointer; margin-top: 8px; padding: 0; }
+    .prompt-btn:hover { color: white; }
+
+    textarea { width: 100%; background: rgba(10,10,26,0.8); border: 1px solid rgba(251,113,133,0.4); border-radius: 10px; padding: 12px; font-size: 13px; color: white; font-family: system-ui, sans-serif; resize: none; outline: none; }
+    textarea:focus { border-color: #fb7185; }
+    .save-btn { width: 100%; margin-top: 8px; padding: 11px; background: #9f1239; border: none; border-radius: 10px; color: white; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .save-btn:hover { background: #fb7185; }
+
+    /* Calendar log */
+    .log-btn { width: 100%; padding: 11px; background: #9f1239; border: none; border-radius: 10px; color: white; font-size: 13px; font-weight: 700; cursor: pointer; margin-top: 4px; }
+    .log-btn:hover { background: #fb7185; }
+
+    /* Entries */
+    .entry { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 14px; margin-bottom: 10px; }
+    .entry-prompt { font-size: 11px; color: #fb7185; font-style: italic; margin-bottom: 6px; }
+    .entry-text { font-size: 13px; color: rgba(255,255,255,0.9); line-height: 1.6; }
+    .entry-meta { font-size: 10px; color: #6b7280; margin-top: 6px; display: flex; justify-content: space-between; align-items: center; }
+    .entry-delete { background: none; border: none; color: #ef4444; font-size: 14px; cursor: pointer; padding: 0; }
+    .confirm-delete { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); border-radius: 8px; padding: 8px 10px; margin-top: 6px; display: flex; align-items: center; gap: 8px; }
+    .confirm-delete span { font-size: 12px; color: #fca5a5; flex: 1; }
+    .confirm-yes { background: #ef4444; border: none; border-radius: 6px; color: white; font-size: 11px; font-weight: 700; padding: 4px 10px; cursor: pointer; }
+    .confirm-no  { background: rgba(255,255,255,0.08); border: none; border-radius: 6px; color: #9ca3af; font-size: 11px; padding: 4px 10px; cursor: pointer; }
+
+    .empty-state { text-align: center; color: #4b5563; padding: 40px 0; font-size: 13px; }
+    .empty-state .e-icon { font-size: 36px; margin-bottom: 10px; }
+
+    .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #9f1239; color: white; padding: 10px 22px; border-radius: 20px; font-size: 14px; font-weight: 700; z-index: 99; pointer-events: none; opacity: 0; transition: opacity 0.2s; }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+
+<a class="back-btn" href="../index.html">← Bible Study Hub</a>
+
+<div class="header">
+  <div class="icon">📓</div>
+  <h1>Reflection Journal</h1>
+  <p>Write what God is showing you</p>
+</div>
+
+<!-- Write entry -->
+<div class="card">
+  <div class="card-label">✍️ Today's Entry</div>
+  <div class="prompt-box">
+    <div class="prompt-text" id="promptText"></div>
+    <button class="prompt-btn" onclick="nextPrompt()">🔀 New prompt</button>
+  </div>
+  <textarea id="entryInput" rows="6" placeholder="Write your reflection..."></textarea>
+  <button class="save-btn" onclick="saveEntry()">Save Entry</button>
+</div>
+
+<!-- Log to calendar -->
+<div class="card" style="text-align:center;">
+  <div class="card-label" style="text-align:center;">📅 Log to Calendar</div>
+  <p style="font-size:12px;color:#9ca3af;margin-bottom:12px;">Mark today as a Journal day on the homepage calendar.</p>
+  <button class="log-btn" onclick="logToCalendar()">Log Today ✓</button>
+</div>
+
+<!-- Past entries -->
+<div id="entriesSection"></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  var STORAGE_KEY = 'journal-v1';
+  var CAL_KEY = 'bsh-calendar-v1';
+  var confirmingDelete = null;
+  var promptIdx = 0;
+
+  var PROMPTS = [
+    "What is God teaching me right now in this season of life?",
+    "Where have I seen God's faithfulness this week?",
+    "What sin or struggle am I bringing before the Lord today?",
+    "How has Scripture changed my thinking or behavior recently?",
+    "Write a letter of gratitude to God.",
+    "What does this passage reveal about God's character?",
+    "How can I live out today's reading in a practical way?",
+    "What fears am I surrendering to God?",
+    "Where do I need to trust God more and control less?",
+    "What would change if I truly believed God loved me unconditionally?",
+    "Who in my life needs prayer right now — and what do I want God to do for them?",
+    "What is one way I can love someone better this week?",
+  ];
+
+  // Set random starting prompt
+  promptIdx = Math.floor(Math.random() * PROMPTS.length);
+  document.getElementById('promptText').textContent = '\u201c' + PROMPTS[promptIdx] + '\u201d';
+
+  function nextPrompt() {
+    promptIdx = (promptIdx + 1) % PROMPTS.length;
+    document.getElementById('promptText').textContent = '\u201c' + PROMPTS[promptIdx] + '\u201d';
+  }
+
+  // ── Storage ───────────────────────────────────────────────────────────────
+
+  function getData() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch(e) { return []; }
+  }
+  function saveData(d) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(d)); } catch(e) {}
+  }
+
+  // ── Save entry ────────────────────────────────────────────────────────────
+
+  function saveEntry() {
+    var text = document.getElementById('entryInput').value.trim();
+    if (!text) return;
+    var data = getData();
+    data.unshift({ text: text, prompt: PROMPTS[promptIdx], date: new Date().toLocaleString() });
+    saveData(data);
+    document.getElementById('entryInput').value = '';
+    confirmingDelete = null;
+    renderEntries();
+    showToast('Entry saved ✓');
+  }
+
+  // ── Render entries ────────────────────────────────────────────────────────
+
+  function renderEntries() {
+    var data = getData();
+    var sec = document.getElementById('entriesSection');
+    if (!data.length) {
+      sec.innerHTML = '<div class="empty-state"><div class="e-icon">✍️</div><p>No entries yet.</p><p style="margin-top:6px;">Write your first reflection above.</p></div>';
+      return;
+    }
+    sec.innerHTML = '<div class="card-label" style="margin-bottom:10px;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#fb7185;">Past Entries (' + data.length + ')</div>'
+      + data.map(function(e, i) {
+        return '<div class="entry">'
+          + '<div class="entry-prompt">\u201c' + escHtml(e.prompt) + '\u201d</div>'
+          + '<div class="entry-text">' + escHtml(e.text) + '</div>'
+          + '<div class="entry-meta"><span>' + e.date + '</span>'
+          + '<button class="entry-delete" onclick="askDelete(' + i + ')">🗑</button></div>'
+          + (confirmingDelete === i
+            ? '<div class="confirm-delete"><span>Delete this entry?</span>'
+              + '<button class="confirm-yes" onclick="doDelete(' + i + ')">Delete</button>'
+              + '<button class="confirm-no" onclick="cancelDelete()">Cancel</button></div>'
+            : '')
+          + '</div>';
+      }).join('');
+  }
+
+  function askDelete(i)   { confirmingDelete = i; renderEntries(); }
+  function cancelDelete() { confirmingDelete = null; renderEntries(); }
+  function doDelete(i) {
+    var data = getData();
+    data.splice(i, 1);
+    saveData(data);
+    confirmingDelete = null;
+    renderEntries();
+  }
+
+  // ── Calendar ──────────────────────────────────────────────────────────────
+
+  function logToCalendar() {
+    try {
+      var cal = JSON.parse(localStorage.getItem(CAL_KEY) || '{}');
+      var t = new Date();
+      var iso = t.getFullYear() + '-' + (t.getMonth()+1<10?'0':'') + (t.getMonth()+1) + '-' + (t.getDate()<10?'0':'') + t.getDate();
+      if (!cal[iso]) cal[iso] = [];
+      if (cal[iso].indexOf('journal') === -1) cal[iso].push('journal');
+      localStorage.setItem(CAL_KEY, JSON.stringify(cal));
+      showToast('Logged to calendar ✓');
+    } catch(e) { showToast('Could not log'); }
+  }
+
+  // ── Helpers ───────────────────────────────────────────────────────────────
+
+  function escHtml(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+  function showToast(msg) {
+    var t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    setTimeout(function() { t.classList.remove('show'); }, 2200);
+  }
+
+  renderEntries();
+</script>
+</body>
+</html>
